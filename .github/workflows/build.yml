@@ -19,31 +19,34 @@ jobs:
       with:
         submodules: recursive
 
-    # Install 32-bit CPython
-    - uses: actions/setup-python@v7
+    - name: Install Python
+      uses: actions/setup-python@v7
       with:
         python-version: '3.14'
         architecture: x86
 
-    # Install MSYS2 MINGW32 toolchain
-    - uses: msys2/setup-msys2@v2
+    - name: Install MSYS2
+      uses: msys2/setup-msys2@v2
       with:
         msystem: MINGW32
         update: true
         suppress-deprecation-warnings: msystem-mingw32
         install: >-
           git
-          uv
           mingw-w64-i686-ninja
           mingw-w64-i686-toolchain
 
-    # Verify architecture
+    - name: Install uv
+      shell: pwsh
+      run: |
+        irm https://astral.sh/uv/install.ps1 | iex
+        "$env:USERPROFILE\.local\bin" >> $env:GITHUB_PATH
+
     - name: Verify Python architecture
       run: |
-        python -c "import struct; print(f'Python architecture: {struct.calcsize(\"P\") * 8}-bit')"
+        python -c "import struct; print(f'Python: {struct.calcsize(\"P\") * 8}-bit')"
         test "$(python -c 'import struct; print(struct.calcsize("P") * 8)')" = "32"
 
-    # Build wheel and source distribution
     - name: Build
       env:
         CC: gcc
@@ -52,10 +55,9 @@ jobs:
         PYTHON="$(cygpath -w "$(command -v python)")"
         uv build --python "$PYTHON" -Csetup-args="-Dcpp_link_args=-static"
 
-    # Verify wheel architecture
     - name: Verify wheel
       run: |
-        ls dist/
+        ls -lh dist/
         ls dist/*-win32.whl
 
     - uses: actions/upload-artifact@v7
