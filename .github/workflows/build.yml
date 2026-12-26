@@ -1,42 +1,43 @@
-build-windows-wheel:
-  runs-on: windows-latest
+jobs:
+  build-windows-wheel:
+    runs-on: windows-latest
 
-  defaults:
-    run:
-      shell: msys2 {0}
+    defaults:
+      run:
+        shell: msys2 {0}
 
-  steps:
-  - uses: actions/checkout@v6
-    with:
-      submodules: recursive
+    steps:
+    - uses: actions/checkout@v6
+      with:
+        submodules: recursive
 
-  - uses: msys2/setup-msys2@v2
-    with:
-      msystem: MINGW32
-      update: true
-      install: >-
-        mingw-w64-i686-git
-        mingw-w64-i686-ninja
-        mingw-w64-i686-toolchain
-        mingw-w64-i686-uv
+    - uses: msys2/setup-msys2@v2
+      with:
+        msystem: MINGW32
+        update: true
+        install: >-
+          mingw-w64-i686-git
+          mingw-w64-i686-ninja
+          mingw-w64-i686-toolchain
+          mingw-w64-i686-uv
 
-  - name: Build
-    run: |
-      uv build -Csetup-args="-Dcpp_link_args=-static"
+    - name: Build
+      run: |
+        uv build -Csetup-args="-Dcpp_link_args=-static"
 
-  - name: Fix tag
-    run: |
-      cd dist
-      for whl in *.whl; do
-        uvx wheel tags --remove --python-tag py3 --abi-tag none $whl
-      done
+    - name: Fix tag
+      run: |
+        cd dist
+        for whl in *.whl; do
+          uvx wheel tags --remove --python-tag py3 --abi-tag none $whl
+        done
 
-  - uses: actions/upload-artifact@v7
-    with:
-      name: descratch-sdist
-      path: dist/*.tar.gz
+    - uses: actions/upload-artifact@v7
+      with:
+        name: descratch-sdist
+        path: dist/*.tar.gz
 
-  - uses: actions/upload-artifact@v7
-    with:
-      name: descratch-win32
-      path: dist/*.whl
+    - uses: actions/upload-artifact@v7
+      with:
+        name: descratch-win32
+        path: dist/*.whl
