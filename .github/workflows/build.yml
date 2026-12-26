@@ -42,17 +42,25 @@ jobs:
         irm https://astral.sh/uv/install.ps1 | iex
         "$env:USERPROFILE\.local\bin" >> $env:GITHUB_PATH
 
-    - name: Verify Python architecture
+    - name: Resolve Python
+      shell: pwsh
       run: |
-        python -c "import struct; print(f'Python: {struct.calcsize(\"P\") * 8}-bit')"
-        test "$(python -c 'import struct; print(struct.calcsize("P") * 8)')" = "32"
+        $python = (Get-Command python.exe).Source
+        $bits = & $python -c "import struct; print(struct.calcsize('P') * 8)"
+        Write-Host "Python: $python ($bits-bit)"
+
+        if ($bits -ne "32") {
+          throw "Expected 32-bit Python, got $bits-bit"
+        }
+
+        "PYTHON_EXE=$python" >> $env:GITHUB_ENV
 
     - name: Build
       env:
         CC: gcc
         CXX: g++
       run: |
-        PYTHON="$(cygpath -w "$(command -v python)")"
+        PYTHON="$(cygpath -w "$PYTHON_EXE")"
         uv build --python "$PYTHON" -Csetup-args="-Dcpp_link_args=-static"
 
     - name: Verify wheel
